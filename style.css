@@ -256,3 +256,7 @@ table.t th{background:var(--card);color:var(--acc)}
 
 .hbtn.sj{background:#c0392b;font-size:1.25rem;letter-spacing:.06em}
 .sjBody{padding:16px}.sjEmpty{text-align:center;opacity:.75;margin-top:40px}
+
+.hbtn.rv{background:#1e3a8a;font-size:1.25rem;letter-spacing:.06em;color:#fff;text-align:center}
+
+.hbtn.mo{background:#0e7490;font-size:1.25rem;letter-spacing:.06em;color:#fff;text-align:center}

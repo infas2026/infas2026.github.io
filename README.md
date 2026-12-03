@@ -42,6 +42,7 @@ Site de préparation au diplôme d'État **IDE et SF** : exercices corrigés (QC
 | `cours-pdf/` | Déposer ici les PDF des cours ; les noms attendus sont listés dans `LISEZ-MOI.txt` (ex. `pediatrie.pdf`, `sante-publique.pdf`) |
 | `images/` | Couverture du livre de pédiatrie (page PÉDIATRIE), photo d'accueil et figures de l'exercice « appareil locomoteur » |
 | `.nojekyll` | Demande à GitHub Pages de servir les fichiers tels quels |
+| `recherche.js` + `recherche.css` | Barre de **recherche** de l'accueil : texte saisi, fichier / image ou photo (caméra). Liste les endroits où le mot ou le texte est mentionné (sujets D.E, exercices, cours, Mes cours, Sage-femme, fiches) avec un bouton « Ouvrir ». Le contenu est lu directement dans le site : un nouveau sujet ajouté au moteur D.E est trouvé automatiquement. Les réponses et explications ne sont pas indexées. Lecture des images, PDF, Word et ZIP : connexion Internet nécessaire |
 
 ## Mettre le site en ligne avec GitHub Pages
 
