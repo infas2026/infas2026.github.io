@@ -260,3 +260,5 @@ table.t th{background:var(--card);color:var(--acc)}
 .hbtn.rv{background:#1e3a8a;font-size:1.25rem;letter-spacing:.06em;color:#fff;text-align:center}
 
 .hbtn.mo{background:#0e7490;font-size:1.25rem;letter-spacing:.06em;color:#fff;text-align:center}
+
+.pdfbtn{background:#b91c1c;color:#fff;text-decoration:none;display:inline-block;margin-top:8px;margin-left:8px;text-align:center}
