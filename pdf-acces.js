@@ -32,7 +32,11 @@
     return box;
   }
 
+  var isPhone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') ||
+                (window.matchMedia && window.matchMedia('(max-width: 768px)').matches);
+
   function show(href, title, dlName) {
+    if (isPhone) { window.open(href, '_blank'); return; }   /* sur téléphone : lecteur PDF natif, page adaptée à l'écran */
     var b = ensureBox();
     document.getElementById('pdfvTitle').textContent = title || baseName(href);
     var dl = document.getElementById('pdfvDl');
