@@ -122,6 +122,72 @@ function fillFromImport(d){
   (d.froid||[]).forEach(m=>{const tr=[...document.querySelectorAll('#tempRows tr')].find(x=>sameM(x.dataset.m,m.nom));if(!tr)return;tr.querySelector('.tout').value=m.hors_plage??0;tr.querySelector('.tmiss').value=m.sans_feuille_jours??0});
   activityChange();updateTotals();renderRef();
 }
+function localExtract(raw){
+  const N=Array.from(String(raw||'').replace(/[’‘`´]/g,"'").replace(/[\u00a0\u202f]/g,' ')).map(c=>{const d=c.normalize('NFD').charAt(0);return d==='œ'?'o':d}).join('').toLowerCase();
+  const R=[
+    ['DN8',"deces neonatals? precoces?|deces (?:de )?moins de 8 jours"],['DN828',"deces neonatals? tardifs?|deces de 8 a 28 jours"],['DPN',"deces post[- ]?neonatals?|deces de 28 jours a 11 mois"],['DN28',"deces neonatals?|deces (?:de )?moins de 28 jours"],
+    ['DMAT',"deces maternels?|morts? maternelles?"],['D011',"deces (?:de )?(?:0 a 11 mois|infantiles?|(?:des )?enfants? de moins d'un an|de moins d'un an)"],['D14',"deces (?:de )?(?:1 a 4 ans|juveniles?)"],
+    ['DCM',"deces (?:causes|dus|lies|imputables)(?: a| par)?(?: la| le| l')?"],['DC',"deces|decedes"],
+    ['NV',"naissances? vivantes?|nes vivants?|naissances"],['NC',"nouveaux cas"],['TC',"tous les cas|cas (?:anciens et nouveaux|totaux?)|ensemble des cas"],['MAL',"total des cas|malades?|cas de maladies?"],
+    ['ACCA',"accouchements? assistes?|femmes? assistees? a l'accouchement"],['NATT',"naissances attendues"],
+    ['E06',"enfants? (?:de )?0 a 6 mois"],['E011',"enfants? (?:de )?0 a 11 mois|enfants? de moins d'un an"],['E023',"enfants? (?:de )?0 a 23 mois"],['E059',"enfants? (?:de )?0 a 59 mois|enfants? de moins de 5 ans"],['E1223',"enfants? (?:de )?12 a 23 mois"],['E914A',"enfants? (?:de )?9 mois a 14 ans"],['E14',"enfants? (?:de )?1 a 4 ans"],['F9',"jeunes filles de 9 ans|filles de 9 ans"],['E913',"enfants? (?:de )?9 a 13 ans"],['FAR',"femmes? en age de procreer"],['GR',"grossesses attendues|femmes enceintes"],
+    ['TAA',"taux d'accroissement(?: annuel| intercensitaire| moyen)?|taa"],
+    ['SUPR',"superficie rurale"],['SUPU',"superficie urbaine"],['SUPA',"superficie agricole|terres? agricoles?"],['SUP',"superficie(?: totale)?"],
+    ['PURB',"population urbaine"],['PRUR',"population rurale"],['IMMIG',"immigres?|immigrants?"],['EMIG',"emigres?|emigrants?"],
+    ['FEM',"nombre de femmes|sexe feminin|femmes(?= (?:representent|sont|au nombre|:))"],['HOM',"nombre d'hommes|sexe masculin|hommes(?= (?:representent|sont|au nombre|:))"],
+    ['PT',"population totale|population generale|population estimee"],
+    ['DS',"doses? (?:sorties?|recues?|livrees?)"],['DA',"doses? (?:administrees?|utilisees?)"],['PENTA1',"penta ?1"],['PENTA3',"penta ?3"],['TD1',"td ?1"],['TD3',"td ?3"],['VPO0',"vpo ?0"],['VPO4',"vpo ?4"],['RR1',"rr ?1"],
+    ['FP',"facteur de perte"],['OBJ',"objectif vaccinal|objectif"],['NCONT',"nombre de contacts"],['STOCK',"stock (?:existant|disponible|initial)|stock"],['PCP',"population cible de la periode"],
+    ['SB',"(?:somme|montant|solde|argent|fonds)(?: total| disponible)?(?: deposee?| placee?)? (?:a|en|dans|de) (?:la )?banque|solde bancaire|compte bancaire"],
+    ['REC6',"recettes? (?:des|de) (?:6|six) mois|(?:6|six) mois de recettes"],['RB',"recettes brutes"],['DO',"depenses obligatoires"],['DFL',"depenses de fonctionnement(?: local)?"],
+    ['INT',"interets?"],['AGIOS',"agios?"],
+    ['RCAS',"cout des actes(?: de sante)?|actes de sante|recettes? (?:des|issues? des) actes"],['RVME',"(?:vente|ventes) (?:de|des|du) medicaments|recettes? (?:des|de la vente des) medicaments|medicaments essentiels"],
+    ['DM',"duree du monitorage"],
+    ['PT',"population"]
+  ];
+  const claimed=[],labs=[];
+  R.forEach(([k,src])=>{const re=new RegExp(src,'g');let m;while((m=re.exec(N))){if(!m[0].length){re.lastIndex++;continue}const s=m.index,e=s+m[0].length;if(claimed.some(c=>s<c[1]&&e>c[0]))continue;claimed.push([s,e]);labs.push({k,s,e})}});
+  labs.sort((a,b)=>a.s-b.s);
+  const nums=[];{const re=/\d{1,3}(?:[ .]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?/g;let m;
+    while((m=re.exec(N))){const s=m.index,e=s+m[0].length;if(claimed.some(c=>s<c[1]&&e>c[0]))continue;
+      if(N[s-1]==='/'||N[e]==='/')continue;
+      if(m[0].length<=2&&/^(er|ere|eme|e)(?![a-z])/.test(N.slice(e,e+4)))continue;
+      const t=m[0];let v=/^\d{1,3}(?:[ .]\d{3})+(?:,\d+)?$/.test(t)?parseFloat(t.replace(/[ .]/g,'').replace(',','.')):parseFloat(t.replace(',','.'));if(isNaN(v))continue;
+      const year=/^(?:19|20)\d\d$/.test(t)&&/(?:en|annee|recensement|au|depuis|fin|janvier|decembre|l')\s*$/.test(N.slice(Math.max(0,s-14),s));
+      nums.push({s,e,v,year,used:false})}}
+  const sentEnd=p=>{const m=/[.;!?](?:\s|$)|\n/.exec(N.slice(p));return m?p+m.index:N.length};
+  const sentStart=p=>Math.max(N.lastIndexOf('. ',p),N.lastIndexOf('\n',p),-1)+1;
+  const out={},rel=[];
+  const fix=(k,v)=>k==='OBJ'&&v>1?v/100:v;
+  // « … respectivement de X et Y » : on associe les derniers libellés aux nombres dans l'ordre
+  {const re=/respectivement/g;let m;while((m=re.exec(N))){const ss=sentStart(m.index),se=sentEnd(m.index);
+    const ls=labs.filter(l=>l.s>=ss&&l.s<m.index&&!l.done),ns=nums.filter(n=>!n.year&&!n.used&&n.s>m.index&&n.s<se),k=Math.min(ls.length,ns.length);
+    ls.slice(ls.length-k).forEach((l,i)=>{if(out[l.k]===undefined)out[l.k]=fix(l.k,ns[i].v);ns[i].used=true;l.done=true})}}
+  const FR={tiers:1/3,quart:1/4,moitie:1/2,cinquieme:.2,dixieme:.1,double:2,triple:3};
+  labs.forEach((l,i)=>{if(l.done)return;
+    const nextS=i+1<labs.length?labs[i+1].s:Infinity,se=sentEnd(l.e);
+    const after=N.slice(l.e,Math.min(se,l.e+160));
+    const fr=/(?:represent\w*|equival\w*|egal\w*|correspond\w*|vaut|valent)\W+(?:a\W+)?(?:(?:le|la|les|l)\W+)?(tiers|quart|moitie|cinquieme|dixieme|double|triple|(\d+(?:,\d+)?)\s*%)\W+(?:(?:de la|de l|des|du|de|d)\W+)?/.exec(after);
+    if(fr){const f=FR[fr[1]]??parseFloat(fr[2].replace(',','.'))/100;const pos=l.e+fr.index+fr[0].length-1;const ref=labs.find(x=>x!==l&&x.s>=pos);if(ref&&f){rel.push({k:l.k,ref:ref.k,f});l.done=true;ref.refd=true;return}}
+    if(out[l.k]!==undefined)return;
+    const lim=Math.min(nextS,se,l.e+110);
+    const n1=nums.find(n=>!n.used&&!n.year&&n.s>=l.e&&n.s<lim);
+    const nb=nums.slice().reverse().find(n=>!n.used&&!n.year&&n.e<=l.s&&l.s-n.e<=22);
+    const nextLab=i+1<labs.length?labs[i+1]:null;
+    // « 250 décès et 1 200 naissances » : le nombre collé au libellé suivant lui appartient
+    const attached=n1&&nextLab&&nextLab.s-n1.e<=2&&!nextLab.done;
+    if(n1&&!(attached&&nb)){out[l.k]=fix(l.k,n1.v);n1.used=true;return}
+    if(nb){out[l.k]=fix(l.k,nb.v);nb.used=true;return}
+    if(n1){out[l.k]=fix(l.k,n1.v);n1.used=true}
+  });
+  for(let p=0;p<3;p++)rel.forEach(r=>{if(out[r.k]===undefined&&out[r.ref]!==undefined)out[r.k]=Math.round(out[r.ref]*r.f*100)/100});
+  // population d'une année antérieure + taux d'accroissement → P0, T, AR
+  const years=[...new Set((N.match(/\b(?:19|20)\d\d\b/g)||[]).map(Number))].sort();
+  if(out.TAA!==undefined&&out.PT!==undefined&&years.length>=2){out.P0=out.PT;delete out.PT;out.AR=years[years.length-1];out.T=out.AR-years[0]}
+  const dm=/dans (\d+) ans/.exec(N);if(dm&&out.T===undefined)out.T=+dm[1];
+  return out;
+}
+
 async function importPhotos(){
   const msg=$('importMsg');
   const input=document.querySelector('#importCard input[type=file]');
@@ -129,12 +195,28 @@ async function importPhotos(){
   const typed=$('subjectText').value.trim();if(!files.length&&!typed){msg.innerHTML='<p class="notice">Importez un fichier ou tapez l’énoncé.</p>';return}
   msg.innerHTML='<p class="hint">Lecture du sujet…</p>';
   let sample=null;try{sample=await window.claude.use('sample')}catch(e){}
-  if(!sample){msg.innerHTML='<p class="notice">L’import photo n’est pas disponible dans cette session. Rouvrez la page publiée dans Claude.</p>';return}
+  let d=null,mode='ia';
+  if(sample){
+    try{
+      const pr=await window.prepFiles(files);const o={modelTier:'default'};if(pr.imgs.length)o.images=pr.imgs;const res=await sample(IMPORT_PROMPT+window.FKEYS_PROMPT()+pr.text+(typed?'\n\nTexte du sujet :\n'+typed:''),o);
+      const t=res.text||'';d=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
+    }catch(e){d=null}
+  }
+  if(!d){
+    // Sans Claude (page ouverte hors de Claude) : lecture locale du texte tapé, collé ou d'un fichier .txt
+    mode='local';let txt=typed;let other=0;
+    for(const f of files){if(/^text\//.test(f.type)||/\.txt$/i.test(f.name)){try{txt+='\n'+await f.text()}catch(e){other++}}else other++}
+    if(!txt.trim()){msg.innerHTML='<p class="notice">La lecture des photos, PDF et Word demande Claude : ouvrez la page publiée dans Claude. Sinon, tapez ou collez l’énoncé dans la zone de texte, puis appuyez sur « Résultats ».</p>';return}
+    d={formules:localExtract(txt)};
+  }
   try{
-    const pr=await window.prepFiles(files);const o={modelTier:'default'};if(pr.imgs.length)o.images=pr.imgs;const res=await sample(IMPORT_PROMPT+window.FKEYS_PROMPT()+pr.text+(typed?'\n\nTexte du sujet :\n'+typed:''),o);
-    const t=res.text||'';const d=JSON.parse(t.slice(t.indexOf('{'),t.lastIndexOf('}')+1));
-    fillFromImport(d);let nf=0,hasM=false;if(d.formules){window.__fFill(d.formules);nf=Object.keys(d.formules).length}try{hasM=(+$('totalPop').value>0||+$('popEnd').value>0);if(hasM)calculate()}catch(e){hasM=false}
-    msg.innerHTML='<p class="oknotice">Sujet lu : champs remplis, et tout ce qui est calculable avec les données fournies est affiché'+(hasM?' (onglet 2 : monitorage, onglet 5 : formules)':' (onglet 5 : formules)')+'. Vérifiez les valeurs lues.</p>';if(hasM||nf){const b=document.body.classList;b.toggle('showM',hasM);b.toggle('showF',nf>0);b.add('started');$('bar').style.display='block';scrollTo(0,0)}
+    if(mode==='ia')fillFromImport(d);
+    let nf=0,hasM=false;if(d.formules){window.__fFill(d.formules);nf=Object.keys(d.formules).length}
+    try{hasM=(+$('totalPop').value>0||+$('popEnd').value>0);if(hasM)calculate()}catch(e){hasM=false}
+    if(mode==='ia')msg.innerHTML='<p class="oknotice">Sujet lu : champs remplis, et tout ce qui est calculable avec les données fournies est affiché'+(hasM?' (onglet 2 : monitorage, onglet 5 : formules)':' (onglet 5 : formules)')+'. Vérifiez les valeurs lues.</p>';
+    else if(nf)msg.innerHTML='<p class="oknotice">Lecture du texte sans Claude : '+nf+' donnée'+(nf>1?'s':'')+' reconnue'+(nf>1?'s':'')+' et remplie'+(nf>1?'s':'')+' (onglet 5 : formules). Vérifiez-les et complétez celles qui manquent.</p>';
+    else msg.innerHTML='<p class="notice">Aucune donnée reconnue automatiquement dans ce texte. Saisissez les valeurs dans l’onglet 5 (formules), ou ouvrez la page publiée dans Claude pour une lecture complète.</p>';
+    if(hasM||nf||mode==='local'){const b=document.body.classList;b.toggle('showM',hasM);b.toggle('showF',nf>0||mode==='local');b.add('started');$('bar').style.display='block';scrollTo(0,0)}
   }catch(e){msg.innerHTML='<p class="notice">Lecture impossible. Vérifiez que la photo est nette ou saisissez les données.</p>'}
 }
 $('importBtn').addEventListener('click',importPhotos);$('newSubj').addEventListener('click',()=>location.reload());
