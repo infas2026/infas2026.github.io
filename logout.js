@@ -19,7 +19,7 @@ function sync(){if(!navigator.onLine||!/^https?:$/.test(location.protocol))retur
     if(JSON.stringify(A.codes)===JSON.stringify(ACCESS.codes))return;
     const k='infas_sync',n=Date.now();if(n-(+sessionStorage.getItem(k)||0)<60000)return;
     sessionStorage.setItem(k,n);ACCESS.codes=A.codes;purge();location.reload()}).catch(()=>{})}
-function refresh(){purge();btn.hidden=!connected()}
+function refresh(){purge();btn.hidden=(typeof ACCES_LIBRE!=='undefined'&&ACCES_LIBRE)||!connected()}
 btn.onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}
   refresh();const t=document.getElementById('toast');if(t){t.textContent='Vous êtes déconnecté. Le code sera redemandé pour voir les corrections.';setTimeout(()=>{t.textContent=''},4000)}};
 addEventListener('storage',refresh);addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
